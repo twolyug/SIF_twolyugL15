@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>서일페 이륙 부스 오세요 [L15]</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300&family=Nanum+Gothic:wght@400;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header
+        class="bar"
+        aria-label="SEOUL ILLUSTRATION FAIR V.22, COEX C HALL L15"
+      >
+        <div class="marquee" aria-hidden="true">
+          <div class="track">
+            <span>SEOUL ILLUSTRATION FAIR V.22</span><span>★</span>
+            <span>COEX C HALL [ L15 ]</span><span>★</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="desk" aria-label="책상">
+        <nav class="menu" aria-label="바로가기">
+          <a href="https://naver.me/xbK1rG3x" target="_blank" rel="noopener"
+            >수요조사 참여하러가기</a
+          >
+          <a
+            href="https://www.instagram.com/share/LZtjH3-xa"
+            target="_blank"
+            rel="noopener"
+            >인포 확인하기</a
+          >
+        </nav>
+        <button class="reset" type="button">초기화</button>
+      </section>
+
+      <div class="tray">
+        <nav class="inventory" aria-label="템창">
+          <button class="slot add" type="button">+<br />사진 추가</button>
+        </nav>
+        <div class="trash" hidden></div>
+      </div>
+
+      <input id="photo" type="file" accept="image/*" multiple hidden />
+      <input id="holderPhoto" type="file" accept="image/*" hidden />
+    </main>
+    <script src="js/script.js"></script>
+  </body>
+</html>

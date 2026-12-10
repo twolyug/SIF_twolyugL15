@@ -1,0 +1,330 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: #d8fbff;
+  font-family: "Nanum Gothic", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bar {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-height: calc(clamp(32px, 7vh, 70px) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #a4eeff;
+  border: 1px solid #000;
+  font:
+    300 clamp(11px, 1.45vw, 28px) "Unbounded",
+    sans-serif;
+  white-space: nowrap;
+}
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: flow var(--duration, 20s) linear infinite;
+}
+.track {
+  display: flex;
+  flex-shrink: 0;
+}
+.track span {
+  padding-right: 32px;
+}
+@keyframes flow {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.desk {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  background: #595959 url("../assets/background.png") center top / auto 107.6%
+    no-repeat;
+}
+
+.menu {
+  position: absolute;
+  left: clamp(8px, 1.2vw, 18px);
+  top: clamp(8px, 1.2vw, 18px);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.menu a,
+.reset {
+  display: block;
+  padding: 7px 12px;
+  background: #a4eeff;
+  color: #000;
+  border: 1.5px solid #000;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  font:
+    800 clamp(11px, 1.1vw, 15px) / 1.2 "Nanum Gothic",
+    sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    background 0.12s;
+}
+.menu a:hover,
+.reset:hover {
+  background: #fff;
+  transform: translateY(-1px);
+}
+.menu a:active,
+.reset:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.menu a:focus-visible,
+.reset:focus-visible {
+  outline: 3px solid #1a2a8a;
+  outline-offset: 2px;
+}
+
+.reset {
+  position: absolute;
+  right: clamp(8px, 1.2vw, 18px);
+  top: clamp(8px, 1.2vw, 18px);
+  z-index: 50;
+}
+
+.tray {
+  --cell: clamp(54px, 14vh, 130px);
+  position: relative;
+  z-index: 4;
+  flex-shrink: 0;
+  background: #595959;
+  border-top: 2px solid #000;
+}
+.inventory {
+  display: flex;
+  gap: 6px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #a4eeff #595959;
+}
+.slot {
+  flex: 0 0 auto;
+  width: var(--cell);
+  height: var(--cell);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #000;
+  border-radius: 8px;
+  touch-action: pan-x;
+}
+.add {
+  order: 1;
+  background: #a4eeff;
+  color: #000;
+  font:
+    800 clamp(11px, 1.2vw, 18px) / 1.4 "Nanum Gothic",
+    sans-serif;
+  cursor: pointer;
+}
+
+.trash {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(200, 60, 60, 0.85);
+  color: #fff;
+  font:
+    800 clamp(14px, 2vw, 26px) "Nanum Gothic",
+    sans-serif;
+  pointer-events: none;
+}
+.trash[hidden] {
+  display: none;
+}
+.trash.hot {
+  background: rgba(200, 0, 0, 0.96);
+}
+.trash.store {
+  background: rgba(60, 110, 200, 0.85);
+}
+.trash.store.hot {
+  background: rgba(20, 70, 190, 0.96);
+}
+
+.item {
+  position: relative;
+  isolation: isolate;
+  cursor: grab;
+  -webkit-user-drag: none;
+}
+.item > .base {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.slot .item {
+  width: 100%;
+  height: 100%;
+  touch-action: pan-x;
+}
+.slot .item > .base {
+  height: 100%;
+  object-fit: contain;
+}
+
+.desk .item {
+  position: absolute;
+  width: calc(var(--w) * 1cqmin);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3));
+}
+.desk .item > .base {
+  height: auto;
+}
+
+.desk .item.photo {
+  width: auto;
+}
+.desk .item.photo > .base {
+  width: auto;
+  max-width: 34cqmin;
+  max-height: 36cqmin;
+  border: 5px solid #fff;
+}
+.item.dragging {
+  cursor: grabbing;
+}
+
+.item > .holder-photo {
+  position: absolute;
+  z-index: 0;
+  left: 17%;
+  top: 43%;
+  width: 66.5%;
+  height: 45%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.item > .holder-photo[hidden] {
+  display: none;
+}
+
+.item.holder .hint {
+  position: absolute;
+  z-index: 2;
+  left: 19.4%;
+  top: 44.7%;
+  width: 61.8%;
+  height: 41.5%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font:
+    700 clamp(9px, 1.4cqmin, 14px) / 1.4 "Nanum Gothic",
+    sans-serif;
+  color: #555;
+  pointer-events: none;
+}
+.desk .item.holder:not(.filled) .hint {
+  display: flex;
+}
+
+.tip {
+  position: absolute;
+  z-index: 99999;
+  width: max-content;
+  max-width: 62%;
+  padding: 5px 11px;
+  background: #a7cef9;
+  color: #000;
+  font:
+    700 clamp(11px, 1.15vw, 15px) / 1.5 "Nanum Gothic",
+    sans-serif;
+  text-align: center;
+  word-break: keep-all;
+  pointer-events: none;
+  animation: tip 3.6s ease forwards;
+}
+@keyframes tip {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  76% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@media (orientation: portrait) {
+  .tray {
+    --cell: clamp(60px, 10vh, 130px);
+  }
+  .tip {
+    max-width: 80%;
+  }
+  .menu a,
+  .reset {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
