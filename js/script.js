@@ -86,18 +86,22 @@ const tray = document.querySelector(".tray");
 const trash = document.querySelector(".trash");
 const inventory = document.querySelector(".inventory");
 const photoInput = document.querySelector("#photo");
+const holderInput = document.querySelector("#holderPhoto");
 const defaults = [];
+let holderItem = null;
 let topZ = 1;
 
-Object.assign(photoInput.style, {
-  position: "fixed",
-  left: "-9999px",
-  top: "0",
-  width: "1px",
-  height: "1px",
-  opacity: "0",
+[photoInput, holderInput].forEach((input) => {
+  input.hidden = false;
+  Object.assign(input.style, {
+    position: "fixed",
+    left: "-9999px",
+    top: "0",
+    width: "1px",
+    height: "1px",
+    opacity: "0",
+  });
 });
-photoInput.hidden = false;
 
 function makeItem(src, name) {
   const item = document.createElement("div");
@@ -109,6 +113,15 @@ function makeItem(src, name) {
   img.draggable = false;
   item.appendChild(img);
   return item;
+}
+
+function setHolderPhoto(file) {
+  if (!file || !holderItem) return;
+  const photo = holderItem.querySelector(".holder-photo");
+  if (photo.src) URL.revokeObjectURL(photo.src);
+  photo.src = URL.createObjectURL(file);
+  photo.hidden = false;
+  holderItem.classList.add("filled");
 }
 
 function clearHolderPhoto(item) {
@@ -128,6 +141,7 @@ ITEMS.forEach(({ file, name, size, msg, holder }) => {
   item.dataset.msg = msg;
 
   if (holder) {
+    holderItem = item;
     item.classList.add("holder");
 
     const photo = new Image();
@@ -149,27 +163,11 @@ ITEMS.forEach(({ file, name, size, msg, holder }) => {
     item.prepend(photo);
     item.append(hint, pick);
 
+    pick.addEventListener("pointerdown", (e) => e.stopPropagation());
     input.addEventListener("change", () => {
-      const f = input.files[0];
-      if (f) {
-        if (photo.src) URL.revokeObjectURL(photo.src);
-        photo.src = URL.createObjectURL(f);
-        photo.hidden = false;
-        item.classList.add("filled");
-      }
+      setHolderPhoto(input.files[0]);
       input.value = "";
     });
-
-    pick.addEventListener(
-      "click",
-      (ev) => {
-        if (item.suppressPick) {
-          ev.preventDefault();
-          item.suppressPick = false;
-        }
-      },
-      true,
-    );
   }
 
   slot.appendChild(item);
@@ -205,8 +203,25 @@ function onTrayDown(e, item, slot) {
 }
 
 document
-  .querySelector(".add")
+  .querySelector("#addBtn")
   .addEventListener("click", () => photoInput.click());
+document
+  .querySelector("#holderBtn")
+  .addEventListener("click", () => holderInput.click());
+
+holderInput.addEventListener("change", () => {
+  const f = holderInput.files[0];
+  if (f && holderItem) {
+    if (holderItem.parentElement !== desk) {
+      desk.appendChild(holderItem);
+      holderItem.style.left = "50%";
+      holderItem.style.top = "62%";
+      holderItem.style.zIndex = ++topZ;
+    }
+    setHolderPhoto(f);
+  }
+  holderInput.value = "";
+});
 
 photoInput.addEventListener("change", () => {
   [...photoInput.files].forEach((f, i) => {
@@ -264,12 +279,9 @@ function showTip(item) {
 
 function startDrag(e, item, slot) {
   if (e.button !== 0 || item.classList.contains("dragging")) return;
+  e.preventDefault();
 
   const wasOnDesk = item.parentElement === desk;
-  const native = wasOnDesk && !!e.target.closest(".pick");
-  if (!native) e.preventDefault();
-
-  item.suppressPick = false;
   let dx = 0,
     dy = 0;
   if (wasOnDesk) {
@@ -285,7 +297,7 @@ function startDrag(e, item, slot) {
   if (!wasOnDesk) desk.appendChild(item);
   item.classList.add("dragging");
   item.style.zIndex = ++topZ;
-  if (!native) item.setPointerCapture(e.pointerId);
+  item.setPointerCapture(e.pointerId);
 
   const showZone = !slot || wasOnDesk;
   const inTray = (ev) => ev.clientY >= tray.getBoundingClientRect().top;
@@ -322,9 +334,7 @@ function startDrag(e, item, slot) {
     trash.hidden = true;
     trash.classList.remove("hot");
 
-    if (native && moved) item.suppressPick = true;
-
-    if (ev.type === "pointerup" && inTray(ev) && (moved || !wasOnDesk)) {
+    if (ev.type === "pointerup" && inTray(ev)) {
       if (slot) {
         clearHolderPhoto(item);
         item.style.left = item.style.top = item.style.zIndex = "";
@@ -340,11 +350,11 @@ function startDrag(e, item, slot) {
     item.style.left = `${clamp(item.style.left)}%`;
     item.style.top = `${clamp(item.style.top)}%`;
 
-    if ((ev.type === "pointerup" && moved) || !wasOnDesk) showTip(item);
+    if (ev.type === "pointerup") showTip(item);
   };
 
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", end);
   window.addEventListener("pointercancel", end);
-  if (!native) move(e);
+  move(e);
 }
