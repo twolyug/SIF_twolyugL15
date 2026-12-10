@@ -131,7 +131,7 @@ ITEMS.forEach(({ file, name, size, msg, holder }) => {
     photo.hidden = true;
     const hint = document.createElement("span");
     hint.className = "hint";
-    hint.textContent = "눌러서 최애 사진 넣기";
+    hint.textContent = "눌러서 포카 넣기";
     item.prepend(photo);
     item.append(hint);
 
