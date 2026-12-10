@@ -71,7 +71,7 @@ body {
   flex: 1;
   min-height: 0;
   container-type: size;
-  background: #595959 url("../assets/background.png") center top / auto 107.6%
+  background: #c4c4c4 url("../assets/background.png") center top / auto 107.6%
     no-repeat;
 }
 
@@ -277,6 +277,28 @@ body {
 }
 .desk .item.holder:not(.filled) .hint {
   display: flex;
+}
+
+.item.holder .pick {
+  position: absolute;
+  z-index: 3;
+  left: 19.4%;
+  top: 44.7%;
+  width: 61.8%;
+  height: 41.5%;
+  display: none;
+  cursor: pointer;
+}
+.desk .item.holder .pick {
+  display: block;
+}
+.pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .tip {

@@ -86,22 +86,18 @@ const tray = document.querySelector(".tray");
 const trash = document.querySelector(".trash");
 const inventory = document.querySelector(".inventory");
 const photoInput = document.querySelector("#photo");
-const holderInput = document.querySelector("#holderPhoto");
 const defaults = [];
 let topZ = 1;
-let pendingHolder = null;
 
-[photoInput, holderInput].forEach((input) => {
-  input.hidden = false;
-  Object.assign(input.style, {
-    position: "fixed",
-    left: "-9999px",
-    top: "0",
-    width: "1px",
-    height: "1px",
-    opacity: "0",
-  });
+Object.assign(photoInput.style, {
+  position: "fixed",
+  left: "-9999px",
+  top: "0",
+  width: "1px",
+  height: "1px",
+  opacity: "0",
 });
+photoInput.hidden = false;
 
 function makeItem(src, name) {
   const item = document.createElement("div");
@@ -115,6 +111,15 @@ function makeItem(src, name) {
   return item;
 }
 
+function clearHolderPhoto(item) {
+  const photo = item.querySelector(".holder-photo");
+  if (!photo || !photo.src) return;
+  URL.revokeObjectURL(photo.src);
+  photo.removeAttribute("src");
+  photo.hidden = true;
+  item.classList.remove("filled");
+}
+
 ITEMS.forEach(({ file, name, size, msg, holder }) => {
   const slot = document.createElement("div");
   slot.className = "slot";
@@ -124,23 +129,47 @@ ITEMS.forEach(({ file, name, size, msg, holder }) => {
 
   if (holder) {
     item.classList.add("holder");
-    item.dataset.pick = "1";
+
     const photo = new Image();
     photo.className = "holder-photo";
     photo.draggable = false;
     photo.hidden = true;
+
     const hint = document.createElement("span");
     hint.className = "hint";
     hint.textContent = "눌러서 포카 넣기";
-    item.prepend(photo);
-    item.append(hint);
 
-    item.addEventListener("click", () => {
-      if (!item.tapReady) return;
-      item.tapReady = false;
-      pendingHolder = item;
-      holderInput.click();
+    const pick = document.createElement("label");
+    pick.className = "pick";
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    pick.appendChild(input);
+
+    item.prepend(photo);
+    item.append(hint, pick);
+
+    input.addEventListener("change", () => {
+      const f = input.files[0];
+      if (f) {
+        if (photo.src) URL.revokeObjectURL(photo.src);
+        photo.src = URL.createObjectURL(f);
+        photo.hidden = false;
+        item.classList.add("filled");
+      }
+      input.value = "";
     });
+
+    pick.addEventListener(
+      "click",
+      (ev) => {
+        if (item.suppressPick) {
+          ev.preventDefault();
+          item.suppressPick = false;
+        }
+      },
+      true,
+    );
   }
 
   slot.appendChild(item);
@@ -150,7 +179,7 @@ ITEMS.forEach(({ file, name, size, msg, holder }) => {
 });
 
 function onTrayDown(e, item, slot) {
-  if (e.pointerType === "mouse") {
+  if (e.pointerType === "mouse" || item.parentElement === desk) {
     startDrag(e, item, slot);
     return;
   }
@@ -174,28 +203,6 @@ function onTrayDown(e, item, slot) {
   window.addEventListener("pointerup", stop);
   window.addEventListener("pointercancel", stop);
 }
-
-function clearHolderPhoto(item) {
-  const photo = item.querySelector(".holder-photo");
-  if (!photo || !photo.src) return;
-  URL.revokeObjectURL(photo.src);
-  photo.removeAttribute("src");
-  photo.hidden = true;
-  item.classList.remove("filled");
-}
-
-holderInput.addEventListener("change", () => {
-  const f = holderInput.files[0];
-  if (f && pendingHolder) {
-    const photo = pendingHolder.querySelector(".holder-photo");
-    if (photo.src) URL.revokeObjectURL(photo.src);
-    photo.src = URL.createObjectURL(f);
-    photo.hidden = false;
-    pendingHolder.classList.add("filled");
-  }
-  holderInput.value = "";
-  pendingHolder = null;
-});
 
 document
   .querySelector(".add")
@@ -257,10 +264,12 @@ function showTip(item) {
 
 function startDrag(e, item, slot) {
   if (e.button !== 0 || item.classList.contains("dragging")) return;
-  e.preventDefault();
 
-  item.tapReady = false;
   const wasOnDesk = item.parentElement === desk;
+  const native = wasOnDesk && !!e.target.closest(".pick");
+  if (!native) e.preventDefault();
+
+  item.suppressPick = false;
   let dx = 0,
     dy = 0;
   if (wasOnDesk) {
@@ -271,30 +280,37 @@ function startDrag(e, item, slot) {
   const startX = e.clientX,
     startY = e.clientY;
   let moved = false;
+  let zoneOn = false;
 
-  desk.appendChild(item);
+  if (!wasOnDesk) desk.appendChild(item);
   item.classList.add("dragging");
   item.style.zIndex = ++topZ;
-  item.setPointerCapture(e.pointerId);
+  if (!native) item.setPointerCapture(e.pointerId);
 
   const showZone = !slot || wasOnDesk;
-  if (showZone) {
+  const inTray = (ev) => ev.clientY >= tray.getBoundingClientRect().top;
+
+  const showTrash = () => {
+    zoneOn = true;
     trash.textContent = slot
       ? "↓  여기에 놓으면 템창으로 넣어둬요"
       : "🗑  여기에 놓으면 삭제";
     trash.classList.toggle("store", !!slot);
     trash.hidden = false;
-  }
+  };
 
-  const inTray = (ev) => ev.clientY >= tray.getBoundingClientRect().top;
+  if (showZone && !wasOnDesk) showTrash();
 
   const move = (ev) => {
     if (ev.pointerId !== e.pointerId) return;
-    if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) moved = true;
+    if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) {
+      moved = true;
+      if (showZone && !zoneOn) showTrash();
+    }
     const d = desk.getBoundingClientRect();
     item.style.left = `${((ev.clientX - dx - d.left) / d.width) * 100}%`;
     item.style.top = `${((ev.clientY - dy - d.top) / d.height) * 100}%`;
-    if (showZone) trash.classList.toggle("hot", inTray(ev));
+    if (zoneOn) trash.classList.toggle("hot", inTray(ev));
   };
 
   const end = (ev) => {
@@ -306,7 +322,9 @@ function startDrag(e, item, slot) {
     trash.hidden = true;
     trash.classList.remove("hot");
 
-    if (ev.type === "pointerup" && inTray(ev)) {
+    if (native && moved) item.suppressPick = true;
+
+    if (ev.type === "pointerup" && inTray(ev) && (moved || !wasOnDesk)) {
       if (slot) {
         clearHolderPhoto(item);
         item.style.left = item.style.top = item.style.zIndex = "";
@@ -322,17 +340,11 @@ function startDrag(e, item, slot) {
     item.style.left = `${clamp(item.style.left)}%`;
     item.style.top = `${clamp(item.style.top)}%`;
 
-    if (ev.type !== "pointerup") return;
-
-    if (item.dataset.pick && wasOnDesk && !moved) {
-      item.tapReady = true;
-      return;
-    }
-    showTip(item);
+    if ((ev.type === "pointerup" && moved) || !wasOnDesk) showTip(item);
   };
 
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", end);
   window.addEventListener("pointercancel", end);
-  move(e);
+  if (!native) move(e);
 }
