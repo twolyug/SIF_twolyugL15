@@ -1,4 +1,4 @@
-const SPEED = 40;
+const SPEED = 80;
 const bar = document.querySelector(".bar");
 const marquee = bar.querySelector(".marquee");
 const track = marquee.querySelector(".track");
@@ -86,21 +86,18 @@ const tray = document.querySelector(".tray");
 const trash = document.querySelector(".trash");
 const inventory = document.querySelector(".inventory");
 const photoInput = document.querySelector("#photo");
-const holderInput = document.querySelector("#holderPhoto");
 const defaults = [];
 let holderItem = null;
 let topZ = 1;
 
-[photoInput, holderInput].forEach((input) => {
-  input.hidden = false;
-  Object.assign(input.style, {
-    position: "fixed",
-    left: "-9999px",
-    top: "0",
-    width: "1px",
-    height: "1px",
-    opacity: "0",
-  });
+photoInput.hidden = false;
+Object.assign(photoInput.style, {
+  position: "fixed",
+  left: "-9999px",
+  top: "0",
+  width: "1px",
+  height: "1px",
+  opacity: "0",
 });
 
 function makeItem(src, name) {
@@ -151,7 +148,7 @@ ITEMS.forEach(({ file, name, size, msg, holder }) => {
 
     const hint = document.createElement("span");
     hint.className = "hint";
-    hint.textContent = "눌러서 포카 넣기";
+    hint.innerHTML = "눌러서<br>포카 넣기";
 
     const pick = document.createElement("label");
     pick.className = "pick";
@@ -205,23 +202,6 @@ function onTrayDown(e, item, slot) {
 document
   .querySelector("#addBtn")
   .addEventListener("click", () => photoInput.click());
-document
-  .querySelector("#holderBtn")
-  .addEventListener("click", () => holderInput.click());
-
-holderInput.addEventListener("change", () => {
-  const f = holderInput.files[0];
-  if (f && holderItem) {
-    if (holderItem.parentElement !== desk) {
-      desk.appendChild(holderItem);
-      holderItem.style.left = "50%";
-      holderItem.style.top = "62%";
-      holderItem.style.zIndex = ++topZ;
-    }
-    setHolderPhoto(f);
-  }
-  holderInput.value = "";
-});
 
 photoInput.addEventListener("change", () => {
   [...photoInput.files].forEach((f, i) => {
