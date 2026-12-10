@@ -239,7 +239,6 @@ body {
   width: auto;
   max-width: 34cqmin;
   max-height: 36cqmin;
-  border: 5px solid #fff;
 }
 .item.dragging {
   cursor: grabbing;

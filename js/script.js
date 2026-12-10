@@ -91,6 +91,18 @@ const defaults = [];
 let topZ = 1;
 let pendingHolder = null;
 
+[photoInput, holderInput].forEach((input) => {
+  input.hidden = false;
+  Object.assign(input.style, {
+    position: "fixed",
+    left: "-9999px",
+    top: "0",
+    width: "1px",
+    height: "1px",
+    opacity: "0",
+  });
+});
+
 function makeItem(src, name) {
   const item = document.createElement("div");
   item.className = "item";
@@ -119,9 +131,16 @@ ITEMS.forEach(({ file, name, size, msg, holder }) => {
     photo.hidden = true;
     const hint = document.createElement("span");
     hint.className = "hint";
-    hint.textContent = "눌러서 포카 넣기";
+    hint.textContent = "눌러서 최애 사진 넣기";
     item.prepend(photo);
     item.append(hint);
+
+    item.addEventListener("click", () => {
+      if (!item.tapReady) return;
+      item.tapReady = false;
+      pendingHolder = item;
+      holderInput.click();
+    });
   }
 
   slot.appendChild(item);
@@ -240,6 +259,7 @@ function startDrag(e, item, slot) {
   if (e.button !== 0 || item.classList.contains("dragging")) return;
   e.preventDefault();
 
+  item.tapReady = false;
   const wasOnDesk = item.parentElement === desk;
   let dx = 0,
     dy = 0;
@@ -305,8 +325,7 @@ function startDrag(e, item, slot) {
     if (ev.type !== "pointerup") return;
 
     if (item.dataset.pick && wasOnDesk && !moved) {
-      pendingHolder = item;
-      holderInput.click();
+      item.tapReady = true;
       return;
     }
     showTip(item);
