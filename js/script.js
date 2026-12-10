@@ -1,4 +1,4 @@
-const SPEED = 80;
+const SPEED = 40;
 const bar = document.querySelector(".bar");
 const marquee = bar.querySelector(".marquee");
 const track = marquee.querySelector(".track");
